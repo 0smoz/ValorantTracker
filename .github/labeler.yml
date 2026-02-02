@@ -1,0 +1,45 @@
+backend:
+  - changed-files:
+    - any-glob-to-any-file: 'back/**/*'
+
+frontend:
+  - changed-files:
+    - any-glob-to-any-file: 'front/**/*'
+
+docker:
+  - changed-files:
+    - any-glob-to-any-file: 
+      - '**/Dockerfile'
+      - 'docker-compose*.yml'
+
+ci/cd:
+  - changed-files:
+    - any-glob-to-any-file: '.github/workflows/**/*'
+
+documentation:
+  - changed-files:
+    - any-glob-to-any-file:
+      - '**/*.md'
+      - 'docs/**/*'
+
+tests:
+  - changed-files:
+    - any-glob-to-any-file:
+      - '**/__tests__/**/*'
+      - '**/*.test.js'
+      - '**/*.test.ts'
+      - '**/*.test.tsx'
+      - '**/*.spec.js'
+      - '**/*.spec.ts'
+
+dependencies:
+  - changed-files:
+    - any-glob-to-any-file:
+      - '**/package.json'
+      - '**/package-lock.json'
+
+security:
+  - changed-files:
+    - any-glob-to-any-file:
+      - '.github/workflows/security.yml'
+      - '.github/dependabot.yml'
