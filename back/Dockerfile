@@ -34,6 +34,29 @@ EXPOSE 3000
 CMD ["npm", "run", "dev"]
 
 # ============================================
+# Stage test
+# ============================================
+FROM base AS test
+
+# Copier les fichiers de dépendances
+COPY package*.json ./
+
+# Installer toutes les dépendances (y compris dev pour les tests)
+RUN npm install
+
+# Copier le code source
+COPY . .
+
+# Variables d'environnement pour les tests
+ENV NODE_ENV=test
+ENV PORT=5000
+
+EXPOSE 5000
+
+# Commande pour exécuter les tests
+CMD ["npm", "test"]
+
+# ============================================
 # Stage production
 # ============================================
 FROM base AS prod

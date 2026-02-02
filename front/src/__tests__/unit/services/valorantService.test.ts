@@ -1,52 +1,61 @@
-// import { describe, it, expect, vi, beforeEach } from 'vitest';
-// import * as valorantService from '../../../services/valorantService';
-// import api from '../../../services/api';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { valorantService } from '../../../services/valorantService';
+import api from '../../../services/api';
 
-// vi.mock('../../../services/api');
+vi.mock('../../../services/api');
 
-// describe('ValorantService', () => {
-//   beforeEach(() => {
-//     vi.clearAllMocks();
-//   });
+describe('ValorantService', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
-//   describe('getValorantShop', () => {
-//     it('devrait récupérer la boutique Valorant', async () => {
-//       const mockShop = {
-//         data: {
-//           skins: [
-//             { uuid: 'skin-1', displayName: 'Skin 1' },
-//             { uuid: 'skin-2', displayName: 'Skin 2' }
-//           ]
-//         }
-//       };
+  describe('getPlayerStats', () => {
+    it('devrait récupérer les stats du joueur', async () => {
+      const mockStats = {
+        data: {
+          data: {
+            account: { name: 'Player1', tag: 'TAG' },
+            mmr: { currentRank: 'Gold' }
+          }
+        }
+      };
 
-//       vi.mocked(api.get).mockResolvedValue(mockShop);
+      vi.mocked(api.get).mockResolvedValue(mockStats);
 
-//       const result = await valorantService.getValorantShop();
+      const result = await valorantService.getPlayerStats();
 
-//       expect(api.get).toHaveBeenCalledWith('/valorant/shop');
-//       expect(result.data.skins).toHaveLength(2);
-//     });
+      expect(api.get).toHaveBeenCalledWith('/valorant/stats');
+      expect(result.account).toBeDefined();
+    });
 
-//     it('devrait gérer les erreurs d\'authentification', async () => {
-//       vi.mocked(api.get).mockRejectedValue(new Error('Unauthorized'));
+    it('devrait gérer les erreurs d\'authentification', async () => {
+      vi.mocked(api.get).mockRejectedValue(new Error('Unauthorized'));
 
-//       await expect(valorantService.getValorantShop()).rejects.toThrow();
-//     });
-//   });
+      await expect(valorantService.getPlayerStats()).rejects.toThrow();
+    });
+  });
 
-//   describe('syncSkins', () => {
-//     it('devrait synchroniser les skins', async () => {
-//       const mockResponse = {
-//         data: { message: 'Skins synchronized', count: 50 }
-//       };
+  describe('getMatchHistory', () => {
+    it('devrait récupérer l\'historique des matchs', async () => {
+      const mockMatches = {
+        data: {
+          data: {
+            matches: [
+              { matchId: 'match-1', gameMode: 'competitive' },
+              { matchId: 'match-2', gameMode: 'competitive' }
+            ]
+          }
+        }
+      };
 
-//       vi.mocked(api.post).mockResolvedValue(mockResponse);
+      vi.mocked(api.get).mockResolvedValue(mockMatches);
 
-//       const result = await valorantService.syncSkins();
+      const result = await valorantService.getMatchHistory('competitive', 10);
 
-//       expect(api.post).toHaveBeenCalledWith('/valorant/sync');
-//       expect(result.data.count).toBe(50);
-//     });
-//   });
-// });
+      expect(api.get).toHaveBeenCalledWith('/valorant/matches', {
+        params: { mode: 'competitive', size: 10 }
+      });
+      expect(result).toBeDefined();
+    });
+  });
+});

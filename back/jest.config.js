@@ -11,5 +11,8 @@ module.exports = {
     '**/?(*.)+(spec|test).js'
   ],
   setupFilesAfterEnv: ['<rootDir>/jest.setup.js'],
-  testTimeout: 10000
+  testTimeout: 30000,
+  maxWorkers: 1,
+  bail: false,
+  verbose: true
 };

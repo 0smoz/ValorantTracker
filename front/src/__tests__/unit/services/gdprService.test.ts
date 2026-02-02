@@ -1,70 +1,70 @@
-// import { describe, it, expect, vi, beforeEach } from 'vitest';
-// import * as gdprService from '@/services/gdprService';
-// import api from '@/services/api';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { gdprService } from '../../../services/gdprService';
+import axios from 'axios';
 
-// vi.mock('../../../services/api');
+vi.mock('axios');
 
-// describe('GDPRService', () => {
-//   beforeEach(() => {
-//     vi.clearAllMocks();
-//   });
+describe('GDPRService', () => {
+  const mockToken = 'test-token-123';
 
-//   describe('exportUserData', () => {
-//     it('devrait exporter les données utilisateur', async () => {
-//       const mockData = {
-//         data: {
-//           user: { id: 'user-123', email: 'test@example.com' },
-//           favorites: [],
-//           shops: []
-//         }
-//       };
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
-//       vi.mocked(api.get).mockResolvedValue(mockData);
+  describe('exportData', () => {
+    it('devrait exporter les données utilisateur', async () => {
+      const mockData = {
+        data: {
+          data: {
+            user: { id: 'user-123', email: 'test@example.com' },
+            favorites: [],
+            shops: []
+          }
+        }
+      };
 
-//       const result = await gdprService.exportUserData();
+      vi.mocked(axios.get).mockResolvedValue(mockData);
 
-//       expect(api.get).toHaveBeenCalledWith('/gdpr/export');
-//       expect(result.data.user.id).toBe('user-123');
-//     });
-//   });
+      const result = await gdprService.exportData(mockToken);
 
-//   describe('deleteUserData', () => {
-//     it('devrait supprimer les données utilisateur', async () => {
-//       const mockResponse = {
-//         data: { message: 'Data deleted successfully' }
-//       };
+      expect(axios.get).toHaveBeenCalled();
+      expect(result.user.id).toBe('user-123');
+    });
+  });
 
-//       vi.mocked(api.delete).mockResolvedValue(mockResponse);
+  describe('requestDelete', () => {
+    it('devrait demander la suppression des données', async () => {
+      const mockResponse = {
+        data: { data: { message: 'Deletion requested' } }
+      };
 
-//       const result = await gdprService.deleteUserData();
+      vi.mocked(axios.post).mockResolvedValue(mockResponse);
 
-//       expect(api.delete).toHaveBeenCalledWith('/gdpr/delete');
-//       expect(result.data.message).toBe('Data deleted successfully');
-//     });
+      const result = await gdprService.requestDelete(mockToken);
 
-//     it('devrait nécessiter une confirmation', async () => {
-//       vi.mocked(api.delete).mockRejectedValue(new Error('Confirmation required'));
+      expect(axios.post).toHaveBeenCalled();
+      expect(result.message).toBe('Deletion requested');
+    });
+  });
 
-//       await expect(gdprService.deleteUserData()).rejects.toThrow();
-//     });
-//   });
+  describe('getConsent', () => {
+    it('devrait récupérer les consentements', async () => {
+      const mockConsent = {
+        data: {
+          data: {
+            consentGiven: true,
+            dataProcessingConsent: true,
+            marketingConsent: false
+          }
+        }
+      };
 
-//   describe('getPrivacySettings', () => {
-//     it('devrait récupérer les paramètres de confidentialité', async () => {
-//       const mockSettings = {
-//         data: {
-//           dataSharing: false,
-//           analytics: true,
-//           notifications: true
-//         }
-//       };
+      vi.mocked(axios.get).mockResolvedValue(mockConsent);
 
-//       vi.mocked(api.get).mockResolvedValue(mockSettings);
+      const result = await gdprService.getConsent(mockToken);
 
-//       const result = await gdprService.getPrivacySettings();
-
-//       expect(api.get).toHaveBeenCalledWith('/gdpr/settings');
-//       expect(result.data.dataSharing).toBe(false);
-//     });
-//   });
-// });
+      expect(axios.get).toHaveBeenCalled();
+      expect(result.consentGiven).toBe(true);
+    });
+  });
+});
