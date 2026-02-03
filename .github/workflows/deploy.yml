@@ -1,51 +1,98 @@
-name: Deploy with Tests
-
+name: CI/CD Express/React Production
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   pull_request:
-    branches: [ main ]
-  workflow_dispatch:
+    branches: [main]
 
 jobs:
   test:
-    name: Run Docker Tests
     runs-on: ubuntu-latest
-
+    
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: app_test
+        ports:
+          - 5432:5432
+        options: --health-cmd="pg_isready -U postgres" --health-interval=10s --health-timeout=5s --health-retries=3
+    
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Create .env.test file
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          
+      - name: Install Backend Dependencies
+        working-directory: ./back
+        run: npm ci
+        
+      - name: Configure Backend for Tests
+        working-directory: ./back
+        env:
+          NODE_ENV: test
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/app_test
+          JWT_SECRET: test_secret_key_for_ci
         run: |
-          cat > .env.test << EOF
-          NODE_ENV=test
-          PORT=3000
+          npm run db:migrate
+          npm run db:seed
+        
+      - name: Run Backend Tests
+        working-directory: ./back
+        env:
+          NODE_ENV: test
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/app_test
+          JWT_SECRET: test_secret_key_for_ci
+        run: npm test
+        
+      - name: Install Frontend Dependencies
+        working-directory: ./front
+        run: npm ci
+        
+      - name: Run Frontend Unit Tests
+        working-directory: ./front
+        run: npm test
+        
+      - name: Build Frontend
+        working-directory: ./front
+        run: npm run build
 
-          DB_HOST=postgres_test
-          DB_PORT=5432
-          DB_NAME=valorant_tracker
-          DB_USER=valorant_user
-          DB_PASSWORD=ValorantTracker2024!
 
-          JWT_SECRET=test-secret-key-for-ci
-          JWT_EXPIRE=7d
-
-          CORS_ORIGIN=http://localhost:5173
-          VALORANT_API_KEY=${{ secrets.API_VALORANT }}
-          EOF
-
-      - name: Run Docker tests
-        run: |
-          docker-compose -f docker-compose.test.yml up --build \
-            --abort-on-container-exit \
-            --exit-code-from backend_test
-        timeout-minutes: 15
-
-      - name: Cleanup test containers
-        if: always()
-        run: |
-          docker-compose -f docker-compose.test.yml down -v
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    
+    steps:
+      - name: Deploy to Production Server
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          port: ${{ secrets.SSH_PORT }}
+          script: |
+            set -e
+            cd ${{ secrets.DEPLOY_PATH }}
+            
+            echo "Pulling latest changes..."
+            git pull origin main
+            
+            echo "Building and restarting containers..."
+            docker compose down
+            docker compose build --no-cache
+            docker compose up -d
+            
+            echo "Waiting for containers..."
+            sleep 30
+            docker image prune -f
+            
+            echo "Deployment completed!"
+            docker compose ps
